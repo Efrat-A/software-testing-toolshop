@@ -1,0 +1,58 @@
+# Test Plan — Toolshop (practicesoftwaretesting.com)
+
+## 1. Risks (ranked)
+
+1. **Cart & pricing correctness.** Wrong prices (including `$0.00`), wrong cart totals/quantities, or items that silently fail to add are the most damaging bugs for a store — they cost revenue and trust directly.
+2. **Catalog & search/filter correctness.** Categories, brand filters and search returning wrong, empty or mismatched results block the core "browse → find → buy" path before a customer ever reaches the cart.
+3. **Broken navigation (404s / dead links).** The menu bar, category links and product links are the site's skeleton; a 404 here blocks everything downstream and is trivial to automate against.
+4. **Auth & session handling.** Login failing, or guest/signed-in state leaking into the wrong cart/session, blocks purchases for logged-in users and is a trust/security concern.
+5. **Localization regressions.** With 7 languages (EN/DE/EL/ES/FR/NL/TR) offered, missed translations or broken strings on key pages (e.g. buttons reverting to a default locale) degrade the experience for a large share of real users, though the functional impact is usually cosmetic.
+6. **Shared-service flakiness.** The app is a free, publicly shared demo with real concurrent users and demo-data resets. Flaky/slow responses are an operational risk to the *suite's* reliability, not necessarily a product bug — the suite must be resilient to this (sensible timeouts/retries, no load testing).
+
+## 2. Scope and layers
+
+| Area | Layer | Why |
+|---|---|---|
+| Site-up / catalog has products | API + 1 UI smoke | API confirms the backend serves data fast and deterministically; one real page load confirms the front end actually renders for a user — "up" means both. |
+| Prices never zero/negative, cart math (add/qty/total) | **API** | Deterministic business logic, best verified directly against response data — no need to pay for browser rendering to check a number. |
+| Navigation (menu tabs → correct URL, no 404) | **UI** (Playwright) | Routing/rendering is a browser concern; can only be meaningfully verified by driving real navigation. |
+| Categories updating the product filters | **UI** | Same reason — this is about the Angular UI state (checked filter ↔ URL ↔ results), not a pure API concern. |
+| Product page localization (button text changes with locale) | **UI** | Translation rendering is an Angular/i18n concern; not observable through the API. |
+| Add to cart (guest & signed-in) | **UI** (1 of each) + **API** (deeper cases) | One real end-to-end browser flow per user state proves it actually works for a user; quantity/multi-item/edge cases are cheaper and faster to verify at the API layer. |
+| Login | **API** (success/failure) + implicitly exercised by the 2 signed-in UI flows | Fast, deterministic; no need for a dedicated UI login test beyond what the cart flow already covers. |
+
+**UI budget (hard cap: 10 across the whole suite, every parametrized variation counts):**
+1–2. Sanity smoke: homepage loads & lists products; guest can add a product to cart.
+3–5. Progression: menu tabs (Home / Contact / Sign in) navigate to the right, non-404 URL — parametrized, 3 cases.
+6–7. Progression: selecting a category updates the active filter and results — parametrized over 2 categories.
+8–9. Progression: product-page action buttons translate when the locale changes — parametrized over 2 locales.
+10. Progression: a signed-in user can add a product to cart.
+
+To keep this cap stable regardless of which browser the suite runs on, **browser choice is a run parameter, not a test parametrization** — the same 10 tests run against Chromium or Firefox via `pytest-playwright`'s `--browser` flag / CI matrix, so running on a second browser never multiplies the counted UI cases.
+
+API tests are not capped; they cover product listing/pricing, categories, search, login (valid/invalid), and cart creation/add/quantity/total, including guest vs. authenticated carts.
+
+## 3. Out of scope (deliberately)
+
+- **Checkout/payment completion.** Repeatedly driving real checkout on a shared public demo adds noise/order data for other users and is higher risk for lower marginal confidence than the add-to-cart proof we already have; also keeps the suite within the "no load testing, be considerate" constraint.
+- **Full translation coverage** (all 7 languages × all pages) — sampled 2 languages on the one page called out, to stay inside the UI budget.
+- **Visual/pixel regression** — no baseline-image tooling budgeted for this exercise.
+- **Performance/load testing** — explicitly disallowed (shared free service, ≤4 workers).
+- **Responsive/mobile layouts** — a separate viewport matrix we didn't have budget for.
+- **Security testing** (SQLi/XSS/auth-bypass probing) — a distinct discipline from functional regression; flagged as a gap, not covered here.
+- **Third-party/Google sign-in, forgot-password email flow** — not automatable without a real mailbox/OAuth test identity inside this time box.
+
+## 4. Approach
+
+- **Python + pytest** as the runner: markers, parametrize, fixtures and `pytest-xdist` parallelism are all first-class, and it's a natural fit for both the API and UI layers in one suite.
+- **Playwright** (`pytest-playwright`) for the UI layer — reliable auto-waiting, and multi-browser support (Chromium/Firefox) without extra plumbing.
+- **`requests`** for the API layer — no abstraction needed for a small, stable set of REST calls against the documented API.
+- **`uv`** as the package manager, for fast, reproducible, lockfile-based installs in CI.
+- **`allure-pytest`** for reporting; CI publishes the Allure report (with run history) to **GitHub Pages** as the public, login-free dashboard.
+- **Test data:** the app's own public demo account (`customer@practicesoftwaretesting.com`) is used for signed-in tests, as explicitly sanctioned by the brief. This is example data belonging to the practice app itself, not a real credential, and nothing secret is committed.
+- **Markers:** `sanity` / `progression` (which set), `ui` / `api` (which layer), `guest` / `signed_in` (which user state) — lets CI select subsets (`-m "sanity"` on every push, `-m "progression"` separately) and lets future contributors filter along any of these axes.
+- **Parallelism:** `pytest-xdist -n 4`, matching the brief's 4-worker ceiling for the shared app.
+
+## What changed
+
+_To be filled in Part 4, after the suite is built._
