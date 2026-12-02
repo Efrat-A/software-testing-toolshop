@@ -1,0 +1,97 @@
+# Toolshop test suite
+
+Automated test suite for [practicesoftwaretesting.com](https://practicesoftwaretesting.com) (the "Toolshop" demo
+store), built for the QA Automation take-home exercise. See [`TEST_PLAN.md`](TEST_PLAN.md) for the risk
+ranking, scope/layer decisions and tool choices behind this suite.
+
+## Running it locally
+
+Requires [`uv`](https://docs.astral.sh/uv/). No API keys or accounts to configure — the suite talks to the
+public app directly.
+
+```bash
+uv sync
+uv run playwright install chromium firefox
+```
+
+Then:
+
+```bash
+# everything (sanity + progression), 4 parallel workers, Chromium
+uv run pytest -n 4
+
+# just the sanity set (what runs on every push)
+uv run pytest -m sanity -n 4
+
+# just the progression set
+uv run pytest -m progression -n 4
+
+# UI tests only, on Firefox instead of the Chromium default
+uv run pytest -m ui -n 4 --browser firefox
+
+# only the API layer (fast, no browser needed)
+uv run pytest -m api
+
+# only as a guest, or only as the signed-in demo user
+uv run pytest -m guest
+uv run pytest -m signed_in
+
+# with an Allure report
+uv run pytest -n 4 --alluredir=allure-results
+allure serve allure-results   # requires the Allure CLI; see below
+```
+
+Markers (combine freely with `-m "sanity and ui"` etc.): `sanity`, `progression`, `ui`, `api`, `guest`,
+`signed_in`.
+
+Installing the [Allure commandline](https://allurereport.org/docs/install/) is only needed to view a report
+locally (`allure serve`); CI builds and publishes it automatically (see below).
+
+## Dashboard
+
+**https://efrat-a.github.io/software-testing-toolshop/** — latest run results plus history across runs, free
+and viewable without logging in. Published by the `dashboard` job in
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) from each run's Allure results.
+
+## Key design decisions
+
+- **Browser choice is a run parameter, not a test parametrization** (`--browser firefox`), so running the
+  same suite on a second browser never inflates the brief's 10-UI-test cap.
+- **No hardcoded product/category ids anywhere.** While exploring the API, the same product's category id
+  changed between two calls minutes apart — this demo app reseeds its data periodically. Every test that
+  needs an id (UI or API) fetches it live instead.
+- **UI locators use the app's own `data-test` attributes**, not text or ARIA roles, so they keep working
+  across the 7 locales the localization tests deliberately switch between.
+- **CI runs sanity on every push; progression on PRs, nightly and on demand** (plus pushes to `main`, so the
+  dashboard's history stays current), both with 4 `pytest-xdist` workers, well inside the 5-minute budget
+  (the full local suite runs in under 10 seconds).
+- The one credential the suite uses (`customer@practicesoftwaretesting.com`) is the app's own published demo
+  account — explicitly sanctioned by the brief — not a secret; nothing is committed to the repo for it to
+  leak.
+
+## Directions I didn't finish
+
+- **Checkout/payment was deliberately left out of scope** (see `TEST_PLAN.md`) rather than rushed — repeatedly
+  driving a shared public demo's real checkout seemed like a worse use of the UI budget than the add-to-cart
+  proof already covered. Next step: a dedicated signed-in checkout test, kept separate from the 10-UI-test
+  core suite (e.g. a `nightly`-only marker) so it doesn't compete for that budget.
+- **Only 2 of the app's 7 locales are covered** by the localization test, to stay inside the UI budget. If
+  translation coverage mattered more than functional coverage, this would move to the API layer instead —
+  e.g. asserting against the app's own translation files/bundles — so all 7 could be checked without touching
+  the UI cap at all.
+- **No visual/pixel regression and no responsive/mobile layout testing** — flagged in `TEST_PLAN.md` as
+  out of scope, not attempted.
+- **Known weakness:** the suite has not yet been observed failing against a real regression (only against my
+  own wrong assumptions while building it — see `llm-log/002-session-notes.md`). I'd want to deliberately
+  break something (e.g. point `TOOLSHOP_BASE_URL` at a bad path, or stub a 500) to confirm a red run actually
+  looks red and informative in the Allure report before fully trusting it in CI.
+- **The dashboard's GitHub Pages site needs to be enabled once** in this repo's Settings → Pages (source:
+  `gh-pages` branch, created by the first successful pipeline run) — not something I could flip from the
+  command line.
+
+## Time spent
+
+Built end-to-end by an AI coding agent (Claude Code) in one continuous, largely autonomous session, from a
+single detailed brief rather than iterative back-and-forth — see `llm-log/`. Commit timestamps span about an
+hour; a human doing the equivalent exploration, building and verification by hand would reasonably land in
+the 3–4 hour range the brief suggests.

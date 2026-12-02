@@ -55,4 +55,25 @@ API tests are not capped; they cover product listing/pricing, categories, search
 
 ## What changed
 
-_To be filled in Part 4, after the suite is built._
+The overall risk ranking, scope/layers and out-of-scope list held up as
+written. Two things changed once building started (see `llm-log/` for the
+full narrative):
+
+- **Product/category ids turned out to be unstable.** While probing the
+  API, the same product's category id changed between two calls a few
+  minutes apart — this demo app's data is reseeded periodically. The plan
+  didn't anticipate that, but it reinforces the layer choices already made:
+  every test (UI and API) now resolves any id it needs live, right before
+  using it, instead of ever hardcoding one.
+- **"Categories updating the filters" meant something slightly different
+  in practice than assumed.** The original assumption was that visiting a
+  category page leaves that category's own checkbox checked in the filter
+  panel. It doesn't — instead, the filter panel's *available subcategory
+  options* change to match the category you're in (e.g. Hammer/Hand
+  Saw/... for Hand Tools vs. Grinder/Sander/... for Power Tools). The
+  category-filter test asserts on that instead, which is a more accurate
+  check of the actual behaviour than the original assumption would have
+  been.
+
+No change to the UI test budget (still exactly 10) or to the tool/approach
+choices in Section 4.
