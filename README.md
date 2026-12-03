@@ -4,10 +4,16 @@ Automated test suite for [practicesoftwaretesting.com](https://practicesoftwaret
 store), built for the QA Automation take-home exercise. See [`TEST_PLAN.md`](TEST_PLAN.md) for the risk
 ranking, scope/layer decisions and tool choices behind this suite.
 
+> **Known outage:** the shared public app (both the web UI and the API) was unreachable — connection
+> timeouts, no response at all — around **2026-12-03 08:25 UTC**, which is also why that CI run went red.
+> Per the brief's own practical note, this is expected for a free shared demo service and isn't a bug in
+> the suite; re-running once the app is back up is the right move, not changing the tests.
+
 ## Running it locally
 
 Requires [`uv`](https://docs.astral.sh/uv/). No API keys or accounts to configure — the suite talks to the
-public app directly.
+public app directly. A `Makefile` wraps the common commands below (`make install`, `make test`, `make
+sanity`, `make progression`, `make firefox`, `make allure`, ...) if you'd rather use that.
 
 ```bash
 uv sync
