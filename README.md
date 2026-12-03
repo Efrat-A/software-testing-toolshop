@@ -91,6 +91,14 @@ and viewable without logging in. Published by the `dashboard` job in
   own wrong assumptions while building it — see `llm-log/002-session-notes.md`). I'd want to deliberately
   break something (e.g. point `TOOLSHOP_BASE_URL` at a bad path, or stub a 500) to confirm a red run actually
   looks red and informative in the Allure report before fully trusting it in CI.
+- **Known weakness: the shared demo account can get locked.** After exploration plus a few local/CI test
+  runs, `customer@practicesoftwaretesting.com` started returning `423 Account locked, too many failed
+  attempts` from `/users/login` — the app's own real lockout policy, triggered by our own repeated use (and
+  potentially by anyone else testing against the same public account). All 4 login-dependent tests
+  (`test_valid_login_returns_access_token`, `test_invalid_login_is_rejected`, the signed-in cart tests) will
+  go red while this account is locked, through no fault of the product. A disposable account registered per
+  run via `POST /users/register` would remove this risk entirely; decided to keep the shared demo account
+  for this exercise and document the risk here instead of changing the design under time pressure.
 - **The dashboard's GitHub Pages site needs to be enabled once** in this repo's Settings → Pages (source:
   `gh-pages` branch, created by the first successful pipeline run) — not something I could flip from the
   command line.

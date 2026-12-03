@@ -86,7 +86,20 @@ and calling its REST API directly, not reading its source.
 9. **Wrote the GitHub Actions pipeline and Allure→GitHub Pages dashboard**
    job. → `b4f1d4a`.
 
-10. Considered exporting the raw session transcript into this folder (the
+10. **After pushing, CI went red twice** — first because the shared app
+    (UI and API both) was flat-out unreachable for a few minutes
+    (reproduced the same timeout locally against the live site), then
+    because the demo account came back `423 Account locked, too many
+    failed attempts` after all the login traffic from exploration plus
+    several local/CI runs. Verified both by hand (`curl`, then a local
+    pytest run) rather than guessing from the CI failure alone. Asked the
+    operator whether to switch signed-in tests to a disposable
+    per-run-registered account instead of the shared demo login (creating
+    any account needs explicit sign-off); they chose to keep the shared
+    account and document the risk, which went into `TEST_PLAN.md`'s "What
+    changed" and this repo's README.
+
+11. Considered exporting the raw session transcript into this folder (the
     brief allows "an export or a copy of the session") and decided against
     it: the transcript carries this machine's local paths and the
     operator's email address, which don't belong in a public repository.

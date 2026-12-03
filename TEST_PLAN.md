@@ -77,3 +77,16 @@ full narrative):
 
 No change to the UI test budget (still exactly 10) or to the tool/approach
 choices in Section 4.
+
+One more thing surfaced after the suite was built and pushed: the shared
+public demo account (`customer@practicesoftwaretesting.com`) returned
+`423 Account locked, too many failed attempts` after the combination of
+manual exploration and repeated local/CI test runs hit its login endpoint
+enough times in a short window. This is the real app enforcing its own
+account-lockout policy, not a suite bug — but it is a genuine instance of
+risk #6 (shared-service flakiness) landing on *our own* signed-in tests
+specifically, via a mechanism the original risk entry didn't call out by
+name. Considered switching to a disposable, suite-registered account per
+run (via `POST /users/register`) to remove the shared-contention risk
+entirely, but decided to keep the shared demo account and document the
+risk instead — see README "Directions I didn't finish".
