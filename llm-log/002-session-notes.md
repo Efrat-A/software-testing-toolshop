@@ -99,7 +99,33 @@ and calling its REST API directly, not reading its source.
     account and document the risk, which went into `TEST_PLAN.md`'s "What
     changed" and this repo's README.
 
-11. Considered exporting the raw session transcript into this folder (the
+11. **A third CI run still failed** even with the site, API and demo
+    account all confirmed healthy by hand. Couldn't read the run's logs or
+    artifacts myself — GitHub now requires being signed in to view Actions
+    logs even on a public repo, and the REST API refuses both
+    unauthenticated (`"Must have admin rights to Repository"` /
+    `"Requires authentication"`). Asked the operator to open the run
+    (they're signed in) and paste the failing step's output. It showed
+    Chromium hitting a literal Cloudflare "Performing security
+    verification" page instead of the real site — the sanity set's one
+    API test in that same job passed, pinning this to browser traffic
+    specifically, from GitHub-hosted runners' IP range. Did not attempt
+    any kind of fingerprint/stealth workaround (that's bot-detection
+    bypass); instead made `BasePage.goto()` detect that interstitial and
+    `pytest.skip()` with a clear reason. → next commit.
+
+    The operator separately pasted the *next* failed job's log unprompted
+    (the dashboard job): `simple-elf/allure-report-action@v1.9`'s own
+    build step had failed, so it never produced `allure-history`, and the
+    publish step then failed on a plain "directory doesn't exist" — a
+    reliability problem with that specific third-party Docker-based
+    action, unrelated to Cloudflare. Replaced it with a direct, few-line
+    `npx allure-commandline` generate step (verified locally end-to-end
+    first, including installing a JDK specifically to prove the CI step
+    would work) — strictly more debuggable than depending on a Docker
+    image building successfully on someone else's action. → next commit.
+
+12. Considered exporting the raw session transcript into this folder (the
     brief allows "an export or a copy of the session") and decided against
     it: the transcript carries this machine's local paths and the
     operator's email address, which don't belong in a public repository.

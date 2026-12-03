@@ -90,3 +90,18 @@ name. Considered switching to a disposable, suite-registered account per
 run (via `POST /users/register`) to remove the shared-contention risk
 entirely, but decided to keep the shared demo account and document the
 risk instead — see README "Directions I didn't finish".
+
+A second, more structural issue surfaced on the first real CI run: the
+app's host serves a **Cloudflare "Performing security verification"
+interstitial to browser traffic from GitHub-hosted runners' IP ranges**
+(confirmed from the actual CI failure output — a "Performing security
+verification" page with a Cloudflare Ray ID, instead of the real app).
+Plain API calls from the same runner were unaffected (the sanity API test
+passed in that same job) — this is specifically about browser/Playwright
+traffic. This suite does not attempt to get past that challenge (that
+would be bot-detection bypass, which is out of bounds regardless of
+intent); instead, every page object's `goto()` now checks for that
+interstitial and calls `pytest.skip()` with a clear reason if it's shown,
+so CI reports "skipped, environment-blocked" rather than a false red for
+UI tests. See README "Directions I didn't finish" for what this means in
+practice for the published dashboard.
