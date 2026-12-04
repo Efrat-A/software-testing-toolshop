@@ -26,7 +26,7 @@ Then:
 # everything (sanity + progression), 4 parallel workers, Chromium
 uv run pytest -n 4
 
-# just the sanity set (what runs on every push)
+# just the sanity set (what runs on every push to main)
 uv run pytest -m sanity -n 4
 
 # just the progression set
@@ -68,9 +68,11 @@ and viewable without logging in. Published by the `dashboard` job in
   needs an id (UI or API) fetches it live instead.
 - **UI locators use the app's own `data-test` attributes**, not text or ARIA roles, so they keep working
   across the 7 locales the localization tests deliberately switch between.
-- **CI runs sanity on every push; progression on PRs, nightly and on demand** (plus pushes to `main`, so the
-  dashboard's history stays current), both with 4 `pytest-xdist` workers, well inside the 5-minute budget
-  (the full local suite runs in under 10 seconds).
+- **CI runs both sets on every push to `main`, plus on demand** (`workflow_dispatch`) — both with 4
+  `pytest-xdist` workers, well inside the 5-minute budget (the full local suite runs in under 10 seconds).
+  The brief's suggestion of a separate PR/nightly cadence for progression was dropped in favor of a single,
+  simple main-only trigger for this solo exercise (no PR workflow in play here); a real team would likely
+  want `pull_request` and a nightly `schedule` back.
 - The one credential the suite uses (`customer@practicesoftwaretesting.com`) is the app's own published demo
   account — explicitly sanctioned by the brief — not a secret; nothing is committed to the repo for it to
   leak.

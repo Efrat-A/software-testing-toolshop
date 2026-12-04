@@ -50,7 +50,7 @@ API tests are not capped; they cover product listing/pricing, categories, search
 - **`uv`** as the package manager, for fast, reproducible, lockfile-based installs in CI.
 - **`allure-pytest`** for reporting; CI publishes the Allure report (with run history) to **GitHub Pages** as the public, login-free dashboard.
 - **Test data:** the app's own public demo account (`customer@practicesoftwaretesting.com`) is used for signed-in tests, as explicitly sanctioned by the brief. This is example data belonging to the practice app itself, not a real credential, and nothing secret is committed.
-- **Markers:** `sanity` / `progression` (which set), `ui` / `api` (which layer), `guest` / `signed_in` (which user state) — lets CI select subsets (`-m "sanity"` on every push, `-m "progression"` separately) and lets future contributors filter along any of these axes.
+- **Markers:** `sanity` / `progression` (which set), `ui` / `api` (which layer), `guest` / `signed_in` (which user state) — lets CI select subsets (`-m "sanity"`, `-m "progression"`) and lets future contributors filter along any of these axes.
 - **Parallelism:** `pytest-xdist -n 4`, matching the brief's 4-worker ceiling for the shared app.
 
 ## What changed
@@ -105,3 +105,10 @@ interstitial and calls `pytest.skip()` with a clear reason if it's shown,
 so CI reports "skipped, environment-blocked" rather than a false red for
 UI tests. See README "Directions I didn't finish" for what this means in
 practice for the published dashboard.
+
+Lastly, CI's trigger was simplified on request from "every push, PRs,
+nightly and on demand" down to **push to `main` plus on-demand
+(`workflow_dispatch`) only** — there's no PR workflow in this solo
+exercise, so the extra triggers were mostly theoretical. A real team
+adopting this suite would likely want `pull_request` and a nightly
+`schedule` back; noted in the README.
