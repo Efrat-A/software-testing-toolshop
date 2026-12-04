@@ -19,7 +19,7 @@ jobs:
   sanity:
     name: Sanity
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +38,7 @@ jobs:
       - run: uv run playwright install --with-deps chromium
 
       - name: Run sanity tests
+        timeout-minutes: 5
         run: uv run pytest -m sanity -n 4 --base-url "$BASE_URL" --alluredir=allure-results
 
       - name: Upload Allure results
@@ -51,7 +52,7 @@ jobs:
   progression:
     name: Progression
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +71,7 @@ jobs:
       - run: uv run playwright install --with-deps chromium
 
       - name: Run progression tests
+        timeout-minutes: 5
         run: uv run pytest -m progression -n 4 --base-url "$BASE_URL" --alluredir=allure-results
 
       - name: Upload Allure results

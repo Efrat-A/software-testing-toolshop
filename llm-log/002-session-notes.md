@@ -130,3 +130,20 @@ and calling its REST API directly, not reading its source.
     it: the transcript carries this machine's local paths and the
     operator's email address, which don't belong in a public repository.
     Wrote this curated log instead.
+
+13. On request, narrowed CI's trigger from "every push + PR + nightly +
+    on-demand" down to push-to-`main` + on-demand only (no PR workflow in
+    this solo exercise). → next commit.
+
+14. **Two runs in a row got one job "cancelled" at the identical step**
+    (`playwright install --with-deps chromium`) — a different job each
+    time (Sanity once, Progression once). Initially looked like a manual
+    cancel (the API's `triggering_actor` was the operator's own account),
+    but the identical-step pattern across two independent runs was the
+    real tell: `timeout-minutes: 5` had been set at the job level, so it
+    covered environment setup (apt-installing Chromium's system
+    dependencies, not just the browser download) as well as the actual
+    test run — whichever job's runner was a little slower blew the
+    5-minute ceiling before tests even started and got force-cancelled.
+    Moved the 5-minute limit to just the "Run sanity/progression tests"
+    step and gave each job 15 minutes overall instead.

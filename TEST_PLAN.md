@@ -112,3 +112,15 @@ nightly and on demand" down to **push to `main` plus on-demand
 exercise, so the extra triggers were mostly theoretical. A real team
 adopting this suite would likely want `pull_request` and a nightly
 `schedule` back; noted in the README.
+
+One more pipeline bug, found from two separate runs each getting a
+different job cancelled at the exact same step: `timeout-minutes: 5` had
+been set at the **job** level, covering environment setup (`uv sync`,
+`playwright install --with-deps` — apt-get installing Chromium's system
+libraries, not just downloading the browser) *and* the actual test run.
+Setup alone can approach 5 minutes on a cold runner, so whichever job
+drew the slower runner got force-cancelled mid-install — not a manual
+cancel, not a test failure. The brief's 5-minute budget is about actual
+test execution against the shared app, not CI bootstrapping, so the fix
+moves the 5-minute limit to just the "Run sanity/progression tests" step
+and gives each job a more generous 15-minute ceiling overall.
